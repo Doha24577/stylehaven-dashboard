@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Style Haven — Digital Performance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#07090f;
+  --s1:#0e1118;
+  --s2:#141820;
+  --border:rgba(255,255,255,.06);
+  --gold:#d4af6a;
+  --gold2:#f0ce8a;
+  --violet:#8b6fc4;
+  --teal:#4ebfb0;
+  --rose:#e07a8a;
+  --cream:#eee8d8;
+  --muted:rgba(238,232,216,.4);
+  --green:#5bbf8a;
+  --red:#e06060;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--cream);font-family:'Inter',sans-serif;font-weight:300;min-height:100vh;overflow-x:hidden}
+
+/* grain */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;opacity:.025;
+background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:180px}
+
+header{
+  padding:2rem 2.5rem 1.8rem;
+  border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;
+  background:linear-gradient(135deg,rgba(139,111,196,.08) 0%,transparent 60%);
+}
+.brand{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:900;color:var(--cream);letter-spacing:.01em}
+.brand em{font-style:italic;color:var(--gold)}
+.brand-sub{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:.3rem}
+
+.filter-group{display:flex;gap:.4rem;flex-wrap:wrap}
+.fbtn{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;padding:.38rem .8rem;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s;border-radius:0}
+.fbtn.active,.fbtn:hover{border-color:var(--gold);color:var(--gold);background:rgba(212,175,106,.06)}
+
+/* kpi */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.kpi{background:var(--s1);padding:1.3rem 1.5rem;border-top:2px solid transparent;transition:border-color .3s}
+.kpi:hover{border-color:var(--gold)}
+.kpi-lbl{font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.kpi-val{font-family:'Playfair Display',serif;font-size:1.7rem;font-weight:700;line-height:1;color:var(--cream)}
+.kpi-val sup{font-size:.8rem;font-family:'DM Mono',monospace;color:var(--gold)}
+.kpi-sub{font-size:.72rem;color:var(--muted);margin-top:.3rem}
+.pos{color:var(--green)!important}
+.neg{color:var(--red)!important}
+
+/* layout */
+.main{padding:1.5rem 2.5rem;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem}
+.span2{grid-column:span 2}
+.span3{grid-column:span 3}
+.card{background:var(--s1);border:1px solid var(--border);padding:1.4rem}
+.ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.1rem}
+.ct{font-family:'Playfair Display',serif;font-size:.98rem;font-weight:700;color:var(--cream)}
+.ctag{font-family:'DM Mono',monospace;font-size:.57rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);opacity:.65}
+
+/* segmentation table */
+.seg-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.seg-table th{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);padding:.55rem .8rem;text-align:left;border-bottom:1px solid var(--border)}
+.seg-table td{padding:.5rem .8rem;border-bottom:1px solid rgba(255,255,255,.03);color:var(--cream);opacity:.85}
+.seg-table tr:hover td{background:rgba(212,175,106,.03);opacity:1}
+.chip{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.06em;padding:.18rem .5rem;border-radius:0}
+.c-ig{background:rgba(224,122,138,.1);color:var(--rose);border:1px solid rgba(224,122,138,.2)}
+.c-fb{background:rgba(91,122,200,.1);color:#7b9be0;border:1px solid rgba(91,122,200,.2)}
+.c-gg{background:rgba(78,191,176,.1);color:var(--teal);border:1px solid rgba(78,191,176,.2)}
+.c-em{background:rgba(212,175,106,.1);color:var(--gold);border:1px solid rgba(212,175,106,.2)}
+.c-in{background:rgba(139,111,196,.1);color:var(--violet);border:1px solid rgba(139,111,196,.2)}
+.c-rf{background:rgba(91,191,138,.1);color:var(--green);border:1px solid rgba(91,191,138,.2)}
+
+/* insight cards */
+.insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.5rem}
+.insight{border:1px solid var(--border);padding:1rem;background:var(--s2)}
+.i-lbl{font-family:'DM Mono',monospace;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.i-val{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:var(--gold)}
+.i-desc{font-size:.75rem;color:var(--muted);margin-top:.25rem}
+
+@media(max-width:1100px){.main{grid-template-columns:1fr 1fr}.span3{grid-column:span 2}}
+@media(max-width:750px){
+  .kpi-row{grid-template-columns:repeat(3,1fr)}
+  .main{grid-template-columns:1fr;padding:1rem 1.2rem}
+  .span2,.span3{grid-column:1}
+  header{padding:1.2rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand"><em>Style Haven</em> Boutique</div>
+    <div class="brand-sub">Digital Channel Performance · Customer Segmentation Dashboard</div>
+  </div>
+  <div class="filter-group" id="fg">
+    <button class="fbtn active" data-f="all">All</button>
+    <button class="fbtn" data-f="Spring">Spring</button>
+    <button class="fbtn" data-f="Summer">Summer</button>
+    <button class="fbtn" data-f="Fall">Fall</button>
+    <button class="fbtn" data-f="Winter">Winter</button>
+    <button class="fbtn" data-f="New">New Customers</button>
+    <button class="fbtn" data-f="Returning">Returning</button>
+  </div>
+</header>
+
+<!-- KPIs -->
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-lbl">Total Revenue</div><div class="kpi-val" id="k1">—</div><div class="kpi-sub" id="k1s">—</div></div>
+  <div class="kpi"><div class="kpi-lbl">Ad Spend</div><div class="kpi-val" id="k2">—</div><div class="kpi-sub" id="k2s">—</div></div>
+  <div class="kpi"><div class="kpi-lbl">ROAS</div><div class="kpi-val" id="k3">—</div><div class="kpi-sub" id="k3s">—</div></div>
+  <div class="kpi"><div class="kpi-lbl">Conversions</div><div class="kpi-val" id="k4">—</div><div class="kpi-sub" id="k4s">—</div></div>
+  <div class="kpi"><div class="kpi-lbl">Clicks</div><div class="kpi-val" id="k5">—</div><div class="kpi-sub" id="k5s">—</div></div>
+  <div class="kpi"><div class="kpi-lbl">CTR</div><div class="kpi-val" id="k6">—</div><div class="kpi-sub" id="k6s">—</div></div>
+</div>
+
+<div class="main">
+
+  <!-- Revenue by channel (bar) -->
+  <div class="card span2">
+    <div class="ch"><div class="ct">Revenue by Digital Channel</div><div class="ctag">Performance</div></div>
+    <canvas id="chRevChart" height="110"></canvas>
+  </div>
+
+  <!-- Customer segmentation donut -->
+  <div class="card">
+    <div class="ch"><div class="ct">Customer Segmentation</div><div class="ctag">New vs Returning</div></div>
+    <canvas id="segChart" height="180"></canvas>
+  </div>
+
+  <!-- ROAS by channel -->
+  <div class="card">
+    <div class="ch"><div class="ct">ROAS by Channel</div><div class="ctag">Return on Ad Spend</div></div>
+    <canvas id="roasChart" height="200"></canvas>
+  </div>
+
+  <!-- Revenue by season -->
+  <div class="card">
+    <div class="ch"><div class="ct">Revenue by Season</div><div class="ctag">Seasonal Trends</div></div>
+    <canvas id="seasonChart" height="200"></canvas>
+  </div>
+
+  <!-- Conversions vs Clicks scatter -->
+  <div class="card">
+    <div class="ch"><div class="ct">Clicks → Conversions</div><div class="ctag">Efficiency</div></div>
+    <canvas id="cvChart" height="200"></canvas>
+  </div>
+
+  <!-- Revenue by service category -->
+  <div class="card span3">
+    <div class="ch"><div class="ct">Revenue by Service Category</div><div class="ctag">Category Mix</div></div>
+    <canvas id="catChart" height="70"></canvas>
+  </div>
+
+  <!-- Key insights -->
+  <div class="card span3">
+    <div class="ch"><div class="ct">Campaign Insights & Recommendations</div><div class="ctag">For Future Campaigns</div></div>
+    <div class="insight-grid" id="insightGrid"></div>
+  </div>
+
+  <!-- Channel summary table -->
+  <div class="card span3">
+    <div class="ch"><div class="ct">Full Channel Performance Summary</div><div class="ctag">Segmentation Analysis</div></div>
+    <div style="overflow-x:auto">
+      <table class="seg-table">
+        <thead><tr><th>Channel</th><th>Sessions</th><th>Revenue</th><th>Ad Spend</th><th>ROAS</th><th>Impressions</th><th>Clicks</th><th>Conversions</th><th>CTR</th><th>New Customers</th><th>Returning</th><th>Top Season</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const raw=[
+["2024-08-13","Instagram",22.68,2698,115,36,517.3,"Returning","Food","Fall"],
+["2024-08-16","Email",68.39,2777,269,5,248.73,"New","Referral","Fall"],
+["2025-02-23","Referral",83.61,3281,52,23,523.38,"Returning","Food","Spring"],
+["2024-09-02","Instagram",94.92,2893,357,15,375.36,"New","Hair","Winter"],
+["2024-10-23","Google Ads",46.25,1531,188,34,80.85,"Returning","Hair","Winter"],
+["2025-02-17","Facebook",87.46,1026,27,13,617.51,"Returning","Repair","Spring"],
+["2024-12-19","Referral",40.7,1525,109,40,935.57,"New","Fashion","Spring"],
+["2024-07-05","Facebook",14.32,1198,347,36,986.88,"New","Repair","Fall"],
+["2024-07-08","Influencer",63.3,650,275,31,686.72,"Returning","Food","Fall"],
+["2025-03-17","Instagram",16.69,424,96,12,870.48,"Returning","Fashion","Summer"],
+["2024-05-01","Instagram",48.62,359,346,48,48.01,"New","Referral","Summer"],
+["2024-10-23","Referral",81.96,4252,65,1,593.06,"Returning","Food","Winter"],
+["2025-04-04","Instagram",26.67,1198,132,32,841.06,"Returning","Referral","Summer"],
+["2024-08-19","Influencer",61.96,1306,311,20,543.08,"Returning","Food","Fall"],
+["2024-07-22","Google Ads",34.4,1684,439,27,885.51,"Returning","Hair","Fall"],
+["2024-05-20","Email",49.25,2843,142,47,961.97,"Returning","Referral","Summer"],
+["2025-04-28","Instagram",19.52,3207,365,6,129.64,"Returning","Food","Summer"],
+["2024-08-13","Referral",35.37,1324,71,22,333.59,"New","Hair","Fall"],
+["2024-10-07","Facebook",87.87,3364,80,13,373.36,"Returning","Referral","Winter"],
+["2024-12-06","Email",84.22,4934,225,14,805.66,"New","Fashion","Spring"],
+["2024-07-12","Email",23.64,160,48,45,795.77,"New","Repair","Fall"],
+["2025-04-26","Influencer",94.52,2867,454,50,159.88,"New","Hair","Summer"],
+["2024-07-20","Referral",8.95,2754,194,12,487.21,"New","Repair","Fall"],
+["2024-07-27","Referral",22.93,1472,57,10,489.98,"Returning","Fashion","Fall"],
+["2025-01-25","Referral",57.33,3777,164,29,422.68,"New","Repair","Spring"],
+["2025-04-28","Facebook",23.35,1368,137,19,745.68,"Returning","Referral","Summer"],
+["2024-12-30","Influencer",17.08,4040,85,6,558.38,"Returning","Fashion","Spring"],
+["2024-07-21","Influencer",60.57,2413,46,18,613.55,"New","Hair","Fall"],
+["2024-10-31","Referral",90.33,3529,385,8,416.59,"New","Fashion","Winter"],
+["2025-01-16","Facebook",19.29,395,183,14,271.73,"New","Hair","Spring"],
+["2024-09-24","Google Ads",67.13,4103,468,27,862.85,"New","Referral","Winter"],
+["2025-01-20","Influencer",46.8,2358,500,46,573.25,"Returning","Food","Spring"],
+["2024-09-18","Instagram",78,435,341,6,445.79,"Returning","Repair","Winter"],
+["2025-01-11","Email",52.32,4750,88,43,432.32,"Returning","Fashion","Spring"],
+["2024-12-12","Referral",36.01,2489,347,29,773.06,"New","Referral","Spring"],
+["2025-01-22","Google Ads",95.94,2921,313,20,384.87,"New","Repair","Spring"],
+["2024-08-25","Email",32.13,3402,88,16,47.74,"New","Food","Fall"],
+["2024-11-09","Instagram",20.22,3746,397,50,501.98,"New","Fashion","Winter"],
+["2025-03-14","Email",21.81,2124,97,31,989.5,"Returning","Referral","Summer"],
+["2024-07-06","Google Ads",28.09,3664,346,8,324.85,"New","Fashion","Fall"],
+["2024-12-31","Facebook",11.93,1904,260,11,755.98,"New","Repair","Spring"],
+["2024-07-22","Google Ads",48.75,833,88,32,607.13,"Returning","Referral","Fall"],
+["2025-02-09","Influencer",85.06,842,432,43,954.04,"Returning","Hair","Spring"],
+["2024-12-15","Facebook",22.32,2432,487,18,272.4,"Returning","Fashion","Spring"],
+["2024-12-30","Referral",13.72,4771,214,44,564.3,"Returning","Referral","Spring"],
+["2024-05-08","Google Ads",96.97,2515,417,4,928.39,"Returning","Food","Summer"],
+["2024-10-26","Email",78.63,494,204,19,790.44,"Returning","Hair","Winter"],
+["2024-11-20","Email",99.81,3133,310,42,672.11,"Returning","Repair","Winter"],
+["2024-12-12","Influencer",75.3,4650,431,7,255.45,"New","Referral","Spring"],
+["2024-08-11","Influencer",15.22,2288,261,2,606.99,"Returning","Hair","Fall"],
+["2025-01-16","Influencer",49.94,2818,392,1,972.32,"New","Hair","Spring"],
+["2024-05-30","Referral",48.12,2827,106,18,268.64,"Returning","Food","Summer"],
+["2024-12-03","Email",84.17,2550,344,22,461.43,"Returning","Fashion","Spring"],
+["2025-02-07","Google Ads",82.28,4526,198,2,819.43,"New","Fashion","Spring"],
+["2024-12-31","Email",60.6,3605,143,21,725.79,"Returning","Hair","Spring"],
+["2024-07-18","Google Ads",16.43,2621,59,21,416.58,"New","Hair","Fall"],
+["2025-03-07","Google Ads",55.63,2348,387,18,585.59,"Returning","Hair","Summer"],
+["2024-07-24","Referral",51.38,1544,71,12,478.47,"Returning","Referral","Fall"],
+["2025-01-09","Instagram",15.61,2744,419,46,750.23,"Returning","Fashion","Spring"],
+["2025-01-15","Facebook",55.01,4153,398,28,318.46,"Returning","Food","Spring"],
+["2024-05-28","Google Ads",87.96,1508,48,17,810.1,"Returning","Hair","Summer"],
+["2024-07-22","Influencer",94.39,4392,478,26,737.5,"New","Hair","Fall"],
+["2024-09-15","Instagram",52.54,2430,12,22,274.47,"New","Repair","Winter"],
+["2025-02-23","Influencer",19.9,2154,181,30,954.27,"Returning","Referral","Spring"],
+["2024-12-22","Email",23.46,750,93,21,575.05,"Returning","Fashion","Spring"],
+["2024-11-13","Referral",88.26,4470,225,49,253.88,"Returning","Referral","Winter"],
+["2024-10-13","Influencer",95.57,3023,343,37,419.83,"New","Hair","Winter"],
+["2024-06-18","Influencer",82.34,665,124,31,748.79,"Returning","Hair","Fall"],
+["2024-12-02","Google Ads",75.04,269,398,15,719.76,"Returning","Hair","Spring"],
+["2024-08-11","Referral",79.62,707,473,1,726.23,"New","Referral","Fall"],
+["2024-09-16","Google Ads",98.52,404,500,38,689.23,"Returning","Food","Winter"],
+["2024-10-24","Google Ads",44.5,1377,437,28,815.04,"New","Food","Winter"],
+["2024-12-13","Referral",60.57,1354,145,3,235.29,"Returning","Referral","Spring"],
+["2024-10-15","Google Ads",30.17,4703,219,18,258.04,"Returning","Referral","Winter"],
+["2024-09-20","Influencer",91.89,4880,212,48,593.87,"Returning","Repair","Winter"],
+["2024-09-30","Influencer",10.21,1589,309,50,284.38,"New","Referral","Winter"],
+["2025-04-14","Email",42.83,859,393,34,376.99,"Returning","Referral","Summer"],
+["2025-01-09","Google Ads",69.2,1469,439,14,675.1,"New","Repair","Spring"],
+["2024-09-14","Referral",52.41,4437,54,1,668.73,"Returning","Food","Winter"],
+["2024-10-06","Instagram",82.57,1194,407,34,248.69,"New","Repair","Winter"],
+["2024-05-10","Email",81.94,3943,400,50,124.58,"New","Referral","Summer"],
+["2024-10-08","Email",83.83,832,390,2,691.09,"New","Repair","Winter"],
+["2024-12-02","Instagram",77.43,2727,266,42,750.42,"New","Food","Spring"],
+["2025-01-25","Referral",37.17,1608,396,3,238.85,"New","Repair","Spring"],
+["2025-01-19","Instagram",66.05,2549,182,13,346.4,"Returning","Repair","Spring"],
+["2025-03-15","Instagram",52.2,2953,108,44,520.67,"Returning","Food","Summer"],
+["2024-11-17","Influencer",25.85,1336,160,45,105.88,"Returning","Hair","Winter"],
+["2024-07-15","Instagram",83.75,4559,21,3,337.68,"New","Repair","Fall"],
+["2025-01-26","Instagram",63.12,4512,256,1,845.39,"New","Referral","Spring"],
+["2025-04-26","Referral",62.63,2688,14,32,948.51,"New","Fashion","Summer"],
+["2025-01-06","Email",97.56,3383,498,9,262.54,"New","Fashion","Spring"],
+["2024-05-06","Referral",90.11,3383,96,1,754.03,"New","Repair","Summer"],
+["2025-02-22","Email",56.06,1412,183,14,104.65,"New","Referral","Spring"],
+["2024-12-29","Influencer",47.66,1251,298,21,646,"Returning","Fashion","Spring"],
+["2024-07-19","Influencer",23.35,984,112,17,378.59,"Returning","Hair","Fall"],
+["2024-07-25","Facebook",83.59,3564,107,21,705.58,"Returning","Fashion","Fall"],
+["2024-09-14","Email",80.29,2275,13,45,31.51,"New","Repair","Winter"],
+["2025-03-09","Instagram",71.61,4179,275,19,374.18,"Returning","Food","Summer"],
+["2025-04-19","Instagram",73.18,1106,307,4,457.35,"Returning","Hair","Summer"]
+];
+// cols: 0=date,1=channel,2=adspend,3=impr,4=clicks,5=conv,6=rev,7=custtype,8=servicecat,9=season
+
+let fd=[...raw];
+let activeFilter='all';
+
+document.getElementById('fg').addEventListener('click',e=>{
+  const btn=e.target.closest('.fbtn');if(!btn)return;
+  const f=btn.dataset.f;activeFilter=f;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.toggle('active',b===btn));
+  const seasons=['Spring','Summer','Fall','Winter'];
+  const custTypes=['New','Returning'];
+  if(f==='all') fd=[...raw];
+  else if(seasons.includes(f)) fd=raw.filter(r=>r[9]===f);
+  else if(custTypes.includes(f)) fd=raw.filter(r=>r[7]===f);
+  updateAll();
+});
+
+const fmt=n=>'$'+n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const fmtK=n=>n>=1000?'$'+(n/1000).toFixed(1)+'k':fmt(n);
+const P=['#d4af6a','#e07a8a','#4ebfb0','#8b6fc4','#5bbf8a','#7b9be0','#e08a5b'];
+const chipMap={'Instagram':'c-ig','Facebook':'c-fb','Google Ads':'c-gg','Email':'c-em','Influencer':'c-in','Referral':'c-rf'};
+
+const charts={};
+function dc(){Object.values(charts).forEach(c=>c.destroy())}
+
+function updateKPIs(){
+  const rev=fd.reduce((s,r)=>s+r[6],0);
+  const spend=fd.reduce((s,r)=>s+r[2],0);
+  const conv=fd.reduce((s,r)=>s+r[5],0);
+  const clicks=fd.reduce((s,r)=>s+r[4],0);
+  const impr=fd.reduce((s,r)=>s+r[3],0);
+  const roas=spend>0?(rev/spend):0;
+  const ctr=impr>0?(clicks/impr*100):0;
+
+  document.getElementById('k1').innerHTML=`<sup>$</sup>${(rev/1000).toFixed(1)}k`;
+  document.getElementById('k1s').textContent=`${fd.length} campaigns`;
+  document.getElementById('k2').innerHTML=`<sup>$</sup>${spend.toFixed(0)}`;
+  document.getElementById('k2s').textContent=`avg $${(spend/fd.length).toFixed(1)}/campaign`;
+  document.getElementById('k3').innerHTML=`${roas.toFixed(1)}<sup>x</sup>`;
+  document.getElementById('k3s').innerHTML=roas>=5?`<span class="pos">Excellent</span>`:roas>=3?`<span class="pos">Good</span>`:`<span class="neg">Needs improvement</span>`;
+  document.getElementById('k4').textContent=conv;
+  document.getElementById('k4s').textContent=`${(conv/fd.length).toFixed(1)} avg/campaign`;
+  document.getElementById('k5').textContent=clicks.toLocaleString();
+  document.getElementById('k5s').textContent=`${(clicks/fd.length).toFixed(0)} avg/campaign`;
+  document.getElementById('k6').innerHTML=`${ctr.toFixed(1)}<sup>%</sup>`;
+  document.getElementById('k6s').textContent=`${(impr/1000).toFixed(0)}k impressions`;
+}
+
+function buildChRev(){
+  const ch={};
+  fd.forEach(r=>{if(!ch[r[1]])ch[r[1]]={rev:0,spend:0};ch[r[1]].rev+=r[6];ch[r[1]].spend+=r[2];});
+  const labels=Object.keys(ch).sort((a,b)=>ch[b].rev-ch[a].rev);
+  const ctx=document.getElementById('chRevChart').getContext('2d');
+  charts.chRev=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Revenue',data:labels.map(l=>ch[l].rev),backgroundColor:labels.map((_,i)=>P[i%P.length]+'cc'),borderWidth:0,borderRadius:2},
+      {label:'Ad Spend',data:labels.map(l=>ch[l].spend),backgroundColor:'rgba(255,255,255,.08)',borderWidth:1,borderColor:'rgba(255,255,255,.15)',borderRadius:2}
+    ]},
+    options:{responsive:true,plugins:{legend:{labels:{color:'rgba(238,232,216,.4)',font:{family:'DM Mono',size:9},boxWidth:12}}},
+    scales:{x:{ticks:{color:'rgba(238,232,216,.4)',font:{size:9}},grid:{display:false}},
+    y:{ticks:{color:'rgba(238,232,216,.3)',font:{size:9},callback:v=>'$'+v},grid:{color:'rgba(255,255,255,.04)'}}}}
+  });
+}
+
+function buildSeg(){
+  const types={New:0,Returning:0};
+  fd.forEach(r=>{types[r[7]]+=r[6];});
+  const ctx=document.getElementById('segChart').getContext('2d');
+  charts.seg=new Chart(ctx,{
+    type:'doughnut',
+    data:{labels:['New Customers','Returning Customers'],datasets:[{data:[types.New,types.Returning],backgroundColor:['#d4af6a','#4ebfb0'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,cutout:'62%',plugins:{legend:{position:'bottom',labels:{color:'rgba(238,232,216,.5)',font:{family:'DM Mono',size:9},boxWidth:10,padding:12}}}}
+  });
+}
+
+function buildROAS(){
+  const ch={};
+  fd.forEach(r=>{if(!ch[r[1]])ch[r[1]]={rev:0,spend:0};ch[r[1]].rev+=r[6];ch[r[1]].spend+=r[2];});
+  const labels=Object.keys(ch);
+  const vals=labels.map(l=>ch[l].spend>0?+(ch[l].rev/ch[l].spend).toFixed(2):0);
+  const colors=vals.map(v=>v>=5?'#5bbf8a':v>=3?'#d4af6a':'#e06060');
+  const ctx=document.getElementById('roasChart').getContext('2d');
+  charts.roas=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:0,borderRadius:3}]},
+    options:{responsive:true,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'rgba(238,232,216,.4)',font:{size:9}},grid:{display:false}},
+    y:{ticks:{color:'rgba(238,232,216,.3)',font:{size:9},callback:v=>v+'x'},grid:{color:'rgba(255,255,255,.04)'},min:0}}}
+  });
+}
+
+function buildSeason(){
+  const seasons=['Spring','Summer','Fall','Winter'];
+  const sd={};
+  fd.forEach(r=>{sd[r[9]]=(sd[r[9]]||0)+r[6];});
+  const ctx=document.getElementById('seasonChart').getContext('2d');
+  charts.season=new Chart(ctx,{
+    type:'polarArea',
+    data:{labels:seasons,datasets:[{data:seasons.map(s=>sd[s]||0),backgroundColor:['rgba(212,175,106,.5)','rgba(78,191,176,.5)','rgba(224,122,138,.5)','rgba(139,111,196,.5)'],borderWidth:0}]},
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'rgba(238,232,216,.4)',font:{family:'DM Mono',size:9},boxWidth:10,padding:10}}},
+    scales:{r:{ticks:{display:false},grid:{color:'rgba(255,255,255,.06)'}}}}
+  });
+}
+
+function buildCV(){
+  const ctx=document.getElementById('cvChart').getContext('2d');
+  const chColors={'Instagram':'#e07a8a','Facebook':'#7b9be0','Google Ads':'#4ebfb0','Email':'#d4af6a','Influencer':'#8b6fc4','Referral':'#5bbf8a'};
+  const datasets=Object.keys(chColors).map(ch=>{
+    const pts=fd.filter(r=>r[1]===ch).map(r=>({x:r[4],y:r[5]}));
+    return{label:ch,data:pts,backgroundColor:chColors[ch]+'99',pointRadius:4,pointHoverRadius:6};
+  });
+  charts.cv=new Chart(ctx,{
+    type:'scatter',
+    data:{datasets},
+    options:{responsive:true,plugins:{legend:{labels:{color:'rgba(238,232,216,.4)',font:{family:'DM Mono',size:8},boxWidth:8,padding:8}}},
+    scales:{x:{title:{display:true,text:'Clicks',color:'rgba(238,232,216,.3)',font:{size:9}},ticks:{color:'rgba(238,232,216,.3)',font:{size:8}},grid:{color:'rgba(255,255,255,.04)'}},
+    y:{title:{display:true,text:'Conversions',color:'rgba(238,232,216,.3)',font:{size:9}},ticks:{color:'rgba(238,232,216,.3)',font:{size:8}},grid:{color:'rgba(255,255,255,.04)'}}}}
+  });
+}
+
+function buildCat(){
+  const cats={};
+  fd.forEach(r=>{cats[r[8]]=(cats[r[8]]||0)+r[6];});
+  const labels=Object.keys(cats).sort((a,b)=>cats[b]-cats[a]);
+  const ctx=document.getElementById('catChart').getContext('2d');
+  charts.cat=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{data:labels.map(l=>cats[l]),backgroundColor:P,borderWidth:0,borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'rgba(238,232,216,.3)',font:{size:9},callback:v=>'$'+v},grid:{color:'rgba(255,255,255,.04)'}},
+    y:{ticks:{color:'rgba(238,232,216,.4)',font:{size:9}},grid:{display:false}}}}
+  });
+}
+
+function buildInsights(){
+  const ch={};
+  fd.forEach(r=>{
+    if(!ch[r[1]])ch[r[1]]={rev:0,spend:0,conv:0,n:0};
+    ch[r[1]].rev+=r[6];ch[r[1]].spend+=r[2];ch[r[1]].conv+=r[5];ch[r[1]].n++;
+  });
+  const byRoas=Object.entries(ch).sort((a,b)=>(b[1].rev/b[1].spend)-(a[1].rev/a[1].spend));
+  const byConv=Object.entries(ch).sort((a,b)=>b[1].conv-a[1].conv);
+  const newRev=fd.filter(r=>r[7]==='New').reduce((s,r)=>s+r[6],0);
+  const retRev=fd.filter(r=>r[7]==='Returning').reduce((s,r)=>s+r[6],0);
+  const seasons={};
+  fd.forEach(r=>{seasons[r[9]]=(seasons[r[9]]||0)+r[6];});
+  const topSeason=Object.entries(seasons).sort((a,b)=>b[1]-a[1])[0];
+
+  document.getElementById('insightGrid').innerHTML=`
+    <div class="insight">
+      <div class="i-lbl">🏆 Best ROAS Channel</div>
+      <div class="i-val">${byRoas[0][0]}</div>
+      <div class="i-desc">${(byRoas[0][1].rev/byRoas[0][1].spend).toFixed(1)}x return on ad spend — prioritize budget here</div>
+    </div>
+    <div class="insight">
+      <div class="i-lbl">🎯 Most Conversions</div>
+      <div class="i-val">${byConv[0][0]}</div>
+      <div class="i-desc">${byConv[0][1].conv} total conversions — highest acquisition volume</div>
+    </div>
+    <div class="insight">
+      <div class="i-lbl">👥 Customer Mix</div>
+      <div class="i-val">${newRev>retRev?'New-led':'Retention-led'}</div>
+      <div class="i-desc">New: ${fmt(newRev)} vs Returning: ${fmt(retRev)} — ${newRev>retRev?'invest in retention programs':'acquisition campaigns needed'}</div>
+    </div>
+    <div class="insight">
+      <div class="i-lbl">📅 Peak Season</div>
+      <div class="i-val">${topSeason?topSeason[0]:'—'}</div>
+      <div class="i-desc">${topSeason?fmt(topSeason[1])+' revenue — scale campaigns in this season':''}</div>
+    </div>
+  `;
+}
+
+function buildTable(){
+  const ch={};
+  fd.forEach(r=>{
+    const c=r[1];
+    if(!ch[c])ch[c]={rev:0,spend:0,impr:0,clicks:0,conv:0,n:0,newC:0,ret:0,seasons:{}};
+    ch[c].rev+=r[6];ch[c].spend+=r[2];ch[c].impr+=r[3];ch[c].clicks+=r[4];ch[c].conv+=r[5];ch[c].n++;
+    r[7]==='New'?ch[c].newC++:ch[c].ret++;
+    ch[c].seasons[r[9]]=(ch[c].seasons[r[9]]||0)+r[6];
+  });
+  const sorted=Object.entries(ch).sort((a,b)=>b[1].rev-a[1].rev);
+  document.getElementById('tbody').innerHTML=sorted.map(([name,d])=>{
+    const roas=d.spend>0?(d.rev/d.spend):0;
+    const ctr=d.impr>0?(d.clicks/d.impr*100):0;
+    const roasCls=roas>=5?'pos':roas>=3?'':' neg';
+    const topSeason=Object.entries(d.seasons).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+    return `<tr>
+      <td><span class="chip ${chipMap[name]||''}">${name}</span></td>
+      <td style="color:var(--muted)">${d.n}</td>
+      <td>${fmtK(d.rev)}</td>
+      <td style="color:var(--muted)">$${d.spend.toFixed(0)}</td>
+      <td class="${roasCls}">${roas.toFixed(1)}x</td>
+      <td style="color:var(--muted)">${(d.impr/1000).toFixed(0)}k</td>
+      <td style="color:var(--muted)">${d.clicks.toLocaleString()}</td>
+      <td>${d.conv}</td>
+      <td style="color:var(--muted)">${ctr.toFixed(1)}%</td>
+      <td style="color:var(--gold)">${d.newC}</td>
+      <td style="color:var(--teal)">${d.ret}</td>
+      <td style="color:var(--muted);font-size:.75rem">${topSeason}</td>
+    </tr>`;
+  }).join('');
+}
+
+function updateAll(){
+  dc();
+  updateKPIs();
+  buildChRev();
+  buildSeg();
+  buildROAS();
+  buildSeason();
+  buildCV();
+  buildCat();
+  buildInsights();
+  buildTable();
+}
+updateAll();
+</script>
+</body>
+</html>
